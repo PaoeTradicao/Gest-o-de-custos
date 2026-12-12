@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Passagem · Pão &amp; Tradição</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-app-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.16.0/firebase-auth-compat.js"></script>
+<style>
+:root{--azul:#13215E;--ouro:#B07B2A;--ouro-claro:#EFAD4C;--verde:#1D9E75;--vermelho:#c0392b;--borda:#E4E7EC;--borda-forte:#D0D5DD;--texto:#101828;--texto-2:#475467;--texto-3:#667085;--cinza:#F2F4F7;--fundo:#F9FAFB}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--fundo);color:var(--azul);-webkit-font-smoothing:antialiased;font-size:14px}
+.wrap{padding:1.2rem 1.4rem 2rem;width:100%}
+.topo{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.titulo{font-family:'Playfair Display',serif;font-weight:600;font-size:1.3rem;color:var(--azul)}
+.subtitulo{font-size:.82rem;color:var(--texto-3);margin-top:.2rem}
+.status{font-size:.78rem;color:var(--texto-3);display:flex;align-items:center;gap:.4rem}
+.status .ponto{width:8px;height:8px;border-radius:50%;background:var(--texto-3)}
+.status.ok .ponto{background:var(--verde)}
+.status.erro{color:var(--vermelho)}.status.erro .ponto{background:var(--vermelho)}
+.status.salvando .ponto{background:var(--ouro-claro)}
+.abas{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.aba{background:transparent;border:1px solid var(--borda-forte);color:var(--azul);border-radius:8px;padding:7px 16px;font-size:.82rem;font-weight:500;font-family:'Inter',sans-serif;cursor:pointer}
+.aba:hover{background:var(--cinza)}
+.aba.ativo{background:var(--azul);color:#fff;border-color:var(--azul)}
+.card{background:#fff;border-radius:14px;padding:1.3rem;margin-bottom:1rem;border:1px solid var(--borda)}
+.card-header{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.9rem}
+.card-title{font-size:.92rem;font-weight:500;color:var(--azul)}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1rem}
+.dash-card{background:#fff;border-radius:14px;padding:1.1rem 1.2rem;border:1px solid var(--borda);display:flex;flex-direction:column;gap:.25rem}
+.dash-card.filtro-ativo{border-color:var(--ouro-claro);box-shadow:0 0 0 2px rgba(239,173,76,.35)}
+.dash-card-label{font-size:.82rem;color:var(--texto-2)}
+.dash-card-valor{font-size:1.45rem;font-weight:500;color:var(--azul);font-variant-numeric:tabular-nums}
+.dash-card-sub{font-size:.76rem;color:var(--texto-3);line-height:1.4}
+.dash-card-valor.vermelho{color:var(--vermelho)}.dash-card-valor.ouro{color:var(--ouro)}.dash-card-valor.verde{color:var(--verde)}
+.btn{padding:8px 16px;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-weight:500;font-size:.85rem;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-primary{background:var(--azul);color:#fff}
+.btn-primary:hover:not(:disabled){background:#0d1740}
+.btn-outline{background:#fff;border:1px solid var(--borda-forte);color:var(--azul)}
+.btn-outline:hover:not(:disabled){background:var(--azul);color:#fff}
+.btn-perigo{background:#fff;border:1px solid #f0c9c4;color:var(--vermelho)}
+.btn-perigo:hover:not(:disabled){background:var(--vermelho);color:#fff;border-color:var(--vermelho)}
+.btn-sm{padding:5px 10px;font-size:.78rem}
+.dash-link{align-self:flex-start;margin-top:.4rem;background:#fff;border:1px solid var(--borda-forte);color:var(--azul);padding:4px 12px;border-radius:8px;font-family:'Inter',sans-serif;font-size:.78rem;font-weight:500;cursor:pointer}
+.dash-link:hover{background:var(--azul);color:#fff}
+.form-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:.7rem;align-items:end}
+.form-row label{display:block;font-size:.78rem;color:var(--texto-2);margin-bottom:5px;font-weight:500}
+.form-row input,.form-row select,.filtros input,.filtros select,select.sel-cartao{width:100%;padding:9px 11px;border:1px solid var(--borda-forte);border-radius:8px;font-family:'Inter',sans-serif;font-size:.88rem;color:var(--azul);background:#fff}
+.form-row input:focus,.form-row select:focus,.filtros input:focus,.filtros select:focus,select.sel-cartao:focus{outline:none;border-color:var(--ouro)}
+.form-row input:disabled{background:var(--cinza);color:var(--texto-2)}
+.filtros{display:grid;grid-template-columns:1fr 220px;gap:.6rem;margin-bottom:.9rem}
+select.sel-cartao{width:auto;min-width:150px;padding:6px 9px;font-size:.8rem}
+.tabela-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--borda)}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th{background:#fff;color:var(--texto-3);padding:.6rem .75rem;text-align:left;font-size:.72rem;font-weight:500;white-space:nowrap;border-bottom:1px solid var(--borda)}
+td{padding:.6rem .75rem;border-bottom:1px solid var(--borda);color:var(--texto);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--fundo)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.acoes{display:flex;gap:.4rem;justify-content:flex-end}
+.tag{display:inline-block;padding:3px 9px;border-radius:20px;font-size:.72rem;font-weight:500;white-space:nowrap}
+.tag.vencido{background:#fbe4e1;color:#a5281b}
+.tag.proximo{background:#fdf0dc;color:#8a5a06}
+.tag.ok{background:#e1f3ec;color:#0f6e56}
+.tag.neutro{background:var(--cinza);color:var(--texto-2)}
+.tag.comum{background:#e7ecf7;color:var(--azul)}
+.tag.verde{background:#dcf5e4;color:#1f7a44}
+.tag.riocard{background:#efe7fb;color:#5b2a9e}
+.vazio{padding:1.6rem .5rem;text-align:center;color:var(--texto-3);font-size:.85rem}
+.aviso{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.82rem;color:var(--texto-2);margin-bottom:.8rem}
+.aviso-box{background:#FFFAEB;border:1px solid #FEDF89;color:#93370D;border-radius:10px;padding:.75rem 1rem;font-size:.82rem;margin-bottom:1rem;line-height:1.45}
+.aviso-box.erro{background:#FEF3F2;border-color:#FECDCA;color:#B42318}
+.link-btn{border:none;background:none;color:var(--azul);font-weight:600;font-size:.82rem;cursor:pointer;text-decoration:underline;font-family:'Inter',sans-serif}
+.carregando{padding:3rem 1rem;text-align:center;color:var(--texto-3)}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:var(--azul);color:#fff;padding:.6rem 1.4rem;border-radius:50px;font-size:.85rem;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.toast.err{background:var(--vermelho)}
+.modal-bg{position:fixed;inset:0;background:rgba(16,24,40,.4);display:none;align-items:center;justify-content:center;z-index:900;padding:1rem}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:14px;padding:1.4rem;width:400px;max-width:100%}
+.modal h3{font-size:1rem;font-weight:600;margin-bottom:.5rem}
+.modal p{font-size:.86rem;color:var(--texto-2);margin-bottom:1.1rem;line-height:1.45}
+.modal-acoes{display:flex;gap:.5rem;justify-content:flex-end}
+#printArea{display:none}
+body.print-preview #printArea{display:block;position:fixed;inset:0;background:#fff;z-index:950;overflow:auto}
+body.print-preview .wrap{display:none}
+.print-toolbar{position:sticky;top:0;background:var(--azul);color:#fff;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.print-toolbar span{font-size:.82rem;opacity:.8}
+.print-conteudo{padding:24px 28px}
+@media print{
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body{background:#fff!important}
+  .wrap,.toast,.modal-bg,.print-toolbar{display:none!important}
+  #printArea{display:block!important;position:static!important}
+  .print-conteudo{padding:0}
+}
+@media (max-width:820px){
+  .wrap{padding:1rem}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .form-grid .col-colab{grid-column:1 / -1}
+  .filtros{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topo">
+    <div>
+      <div class="titulo">Controle de passagem</div>
+      <div class="subtitulo">Recargas do cartão de passagem. Os colaboradores vêm do cadastro da Folha.</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.8rem;flex-wrap:wrap">
+      <div class="status" id="status"><span class="ponto"></span><span id="status-txt">Conectando...</span></div>
+      <button class="btn btn-outline btn-sm" id="btn-atualizar-folha" onclick="carregarCadastroFolha(true)">Atualizar colaboradores da Folha</button>
+    </div>
+  </div>
+
+  <div id="avisos"></div>
+
+  <div id="area-carregando" class="carregando">Carregando dados da passagem...</div>
+
+  <div id="area-app" style="display:none">
+    <div class="abas">
+      <button class="aba ativo" data-aba="painel" onclick="mudarAba('painel')">Painel</button>
+      <button class="aba" data-aba="recargas" onclick="mudarAba('recargas')">Recargas</button>
+      <button class="aba" data-aba="colaboradores" onclick="mudarAba('colaboradores')">Colaboradores</button>
+    </div>
+
+    <!-- PAINEL -->
+    <div class="aba-conteudo" id="aba-painel">
+      <div class="dash-grid">
+        <div class="dash-card" id="card-agora"><div class="dash-card-label">Recarregar agora</div><div class="dash-card-valor vermelho" id="st-agora">0</div><div class="dash-card-sub">acabam em até 3 dias</div><button class="dash-link" onclick="filtrarPainel('agora')">ver</button></div>
+        <div class="dash-card" id="card-semana"><div class="dash-card-label">Acabam esta semana</div><div class="dash-card-valor ouro" id="st-semana">0</div><div class="dash-card-sub">de 4 a 7 dias</div><button class="dash-link" onclick="filtrarPainel('semana')">ver</button></div>
+        <div class="dash-card" id="card-ok"><div class="dash-card-label">Em dia</div><div class="dash-card-valor verde" id="st-ok">0</div><div class="dash-card-sub">uso diário</div><button class="dash-link" onclick="filtrarPainel('ok')">ver</button></div>
+        <div class="dash-card" id="card-semRegistro"><div class="dash-card-label">Sem recarga</div><div class="dash-card-valor" id="st-semRegistro">0</div><div class="dash-card-sub">uso diário, nenhuma recarga</div><button class="dash-link" onclick="filtrarPainel('semRegistro')">ver</button></div>
+        <div class="dash-card" id="card-eventual"><div class="dash-card-label">Não usam todo dia</div><div class="dash-card-valor" id="st-eventual">0</div><div class="dash-card-sub">sem aviso automático</div><button class="dash-link" onclick="filtrarPainel('eventual')">ver</button></div>
+        <div class="dash-card" id="card-emprestado"><div class="dash-card-label">Cartão emprestado</div><div class="dash-card-valor" id="st-emprestado">0</div><div class="dash-card-sub">usando cartão de outro</div><button class="dash-link" onclick="filtrarPainel('emprestado')">ver</button></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title" id="painel-titulo">Precisam recarregar (uso diário)</div></div>
+        <div id="painel-aviso"></div>
+        <div id="painel-tabela"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Cartões emprestados</div></div>
+        <div id="painel-emprestimos"></div>
+      </div>
+    </div>
+
+    <!-- RECARGAS -->
+    <div class="aba-conteudo" id="aba-recargas" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Nova recarga</div></div>
+        <div class="form-grid">
+          <div class="form-row col-colab"><label>Colaborador</label><select id="rec-colab"></select></div>
+          <div class="form-row"><label>Valor (R$)</label><input type="text" id="rec-valor" inputmode="decimal" placeholder="242,00" autocomplete="off"></div>
+          <div class="form-row"><label>Data da recarga</label><input type="date" id="rec-data"></div>
+          <div class="form-row"><label>Dias de passagem</label><input type="number" id="rec-dias" min="1" step="1" placeholder="calculado"></div>
+          <div class="form-row"><label>Acaba em</label><input type="text" id="rec-venc" disabled placeholder="--"></div>
+        </div>
+        <div class="dash-card-sub" id="rec-info" style="margin-top:.6rem">Cada dia de passagem vale <b id="rec-diaria-txt">R$ 11,00</b>. Os dias de passagem são calculados pelo valor, mas podem ser trocados (por exemplo, quando o cartão já tinha saldo). São contados na escala 5x2: 22 dias duram 30 dias corridos.</div>
+        <div style="margin-top:1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-primary" id="btn-salvar" onclick="salvarRecarga()">Salvar recarga</button>
+          <button class="btn btn-outline btn-sm" onclick="editarDiaria()">Alterar valor do dia</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Histórico de recargas</div>
+          <button class="btn btn-outline btn-sm" onclick="gerarRelatorioPDF()">Baixar PDF</button>
+        </div>
+        <div class="filtros">
+          <input type="text" id="f-rec-nome" placeholder="Buscar por colaborador" oninput="renderRecargas()">
+          <select id="f-rec-status" onchange="renderRecargas()">
+            <option value="">Todos os status</option>
+            <option value="vencido">Acabou</option>
+            <option value="agora">Acaba em até 3 dias</option>
+            <option value="semana">Acaba de 4 a 7 dias</option>
+            <option value="ok">Em dia</option>
+            <option value="eventual">Não usa todo dia</option>
+            <option value="naoUsa">Não usa cartão</option>
+            <option value="foraFolha">Fora do cadastro da Folha</option>
+            <option value="demitido">Demitidos</option>
+          </select>
+        </div>
+        <div id="recargas-tabela"></div>
+      </div>
+    </div>
+
+    <!-- COLABORADORES -->
+    <div class="aba-conteudo" id="aba-colaboradores" style="display:none">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Colaboradores</div>
+          <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap">
+            <span style="font-size:.78rem;color:var(--texto-3)" id="colab-origem"></span>
+            <button class="btn btn-primary btn-sm" onclick="abrirCadastroColab()">Cadastrar colaborador</button>
+          </div>
+        </div>
+        <div class="filtros" style="grid-template-columns:1fr">
+          <input type="text" id="f-colab-nome" placeholder="Buscar colaborador" oninput="renderColaboradores()">
+        </div>
+        <div id="colab-tabela"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <h3 id="modal-titulo">Confirmar</h3>
+    <p id="modal-texto"></p>
+    <div class="modal-acoes">
+      <button class="btn btn-outline btn-sm" onclick="fecharModal(false)">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="modal-ok" onclick="fecharModal(true)">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-emp">
+  <div class="modal">
+    <h3>Cartão emprestado</h3>
+    <p id="emp-quem" style="margin-bottom:.8rem"></p>
+    <div class="form-row" style="margin-bottom:.7rem"><label>Cartão de quem</label><select id="emp-de"></select></div>
+    <div class="form-row" style="margin-bottom:1.1rem"><label>Desde</label><input type="date" id="emp-desde"></div>
+    <div class="modal-acoes">
+      <button class="btn btn-outline btn-sm" onclick="fecharEmprestimo()">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="emp-ok" onclick="salvarEmprestimo()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-diaria">
+  <div class="modal">
+    <h3>Valor do dia de passagem</h3>
+    <p>Usado para converter o valor da recarga em dias. Recargas já lançadas não mudam.</p>
+    <div class="form-row" style="margin-bottom:1.1rem"><label>Valor por dia (R$)</label><input type="text" id="diaria-valor" inputmode="decimal"></div>
+    <div class="modal-acoes">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-diaria').classList.remove('show')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="salvarDiaria()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-vinc">
+  <div class="modal">
+    <h3>Vincular recargas</h3>
+    <p id="vinc-txt" style="margin-bottom:.8rem"></p>
+    <div class="form-row" style="margin-bottom:1.1rem"><label>Colaborador do cadastro da Folha</label><select id="vinc-colab"></select></div>
+    <div class="modal-acoes">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-vinc').classList.remove('show')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="vinc-ok" onclick="salvarVinculo()">Vincular</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-num">
+  <div class="modal">
+    <h3>Editar cartão</h3>
+    <p id="num-txt" style="margin-bottom:.8rem"></p>
+    <div class="form-row" style="margin-bottom:.7rem"><label>Nº do cartão</label><input type="text" id="num-valor" autocomplete="off" placeholder="01.17.00000000-0"></div>
+    <div class="form-row" style="margin-bottom:.4rem"><label>Valor por dia (R$)</label><input type="text" id="num-diaria" inputmode="decimal" autocomplete="off"></div>
+    <div class="dash-card-sub" style="margin-bottom:1.1rem">Deixe em branco para usar o valor padrão. As recargas trazidas do portal são recalculadas com o novo valor; as lançadas aqui ficam como foram lançadas.</div>
+    <div class="modal-acoes">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-num').classList.remove('show')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="num-ok" onclick="salvarNumeroCartao()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-cad">
+  <div class="modal">
+    <h3>Cadastrar colaborador</h3>
+    <p style="margin-bottom:.8rem">Para quem usa passagem e não está no cadastro da Folha.</p>
+    <div class="form-row" style="margin-bottom:.7rem"><label>Nome</label><input type="text" id="cad-nome" autocomplete="off"></div>
+    <div class="form-row" style="margin-bottom:.7rem"><label>Função (opcional)</label><input type="text" id="cad-funcao" autocomplete="off"></div>
+    <div class="form-row" style="margin-bottom:.7rem"><label>Nº do cartão (opcional)</label><input type="text" id="cad-cartao" autocomplete="off" placeholder="01.17.00000000-0"></div>
+    <div class="form-row" style="margin-bottom:.7rem"><label>Tipo de cartão</label><select id="cad-tipo"><option value="comum">Cartão comum</option><option value="verde">Cartão verde</option><option value="riocard">Riocard</option><option value="nenhum">Não usa cartão</option></select></div>
+    <div class="form-row" style="margin-bottom:1.1rem"><label>Valor por dia (R$, opcional)</label><input type="text" id="cad-diaria" inputmode="decimal" autocomplete="off" placeholder="em branco usa o padrão"></div>
+    <div class="modal-acoes">
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('modal-cad').classList.remove('show')">Cancelar</button>
+      <button class="btn btn-primary btn-sm" id="cad-ok" onclick="salvarCadastroColab()">Cadastrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+
+<script>
+/* ============================================================
+   PASSAGEM - app aberto dentro do Gestão (pasta passagem/).
+   Dados: projeto Firebase passagens-1a6ae, um documento por recarga
+   (passagem_recargas) e um por colaborador com o tipo de cartão (passagem_cartoes).
+   Nada é guardado no navegador: tudo é lido e gravado direto na nuvem e a tela
+   só libera edição depois que os dados da nuvem chegaram.
+   Colaboradores: lidos do cadastro da Folha (lancamentos-ac85e, colaboradores_manual/lista), só leitura.
+   ============================================================ */
+const CFG_PASSAGEM = {
+  apiKey: "AIzaSyByIlO_0QGx5euKl-GhrNxLHWEs_7kbBss",
+  authDomain: "passagens-1a6ae.firebaseapp.com",
+  projectId: "passagens-1a6ae",
+  storageBucket: "passagens-1a6ae.firebasestorage.app",
+  messagingSenderId: "380588550748",
+  appId: "1:380588550748:web:ece21193d334677f689499"
+};
+const CFG_FOLHA = {
+  apiKey: "AIzaSyAQKvGWSRxN40Xibziaf49hnAN0gllrH9U",
+  authDomain: "lancamentos-ac85e.firebaseapp.com",
+  projectId: "lancamentos-ac85e",
+  storageBucket: "lancamentos-ac85e.firebasestorage.app",
+  messagingSenderId: "402201750876",
+  appId: "1:402201750876:web:0620c47d48702a8449a599"
+};
+const COL_RECARGAS = 'passagem_recargas';
+const COL_CARTOES = 'passagem_cartoes';
+const COL_COLABS = 'passagem_colaboradores'; // colaboradores cadastrados na própria Passagem (fora da Folha)
+const DOC_MIGRACAO = ['passagem_meta','migracao'];
+const DOC_CONFIG = ['passagem_meta','config']; // valor do dia de passagem
+const DOC_ANTIGO = ['passagem','dados'];
+const DOC_IMPORT_PARTIU = ['passagem_meta','importacaoPartiu'];
+// Última recarga de cada um, levantada no portal Partiu em 12/12/2026 (planilha "Últimas recargas de passagem").
+// t: vt = vale-transporte, verde = cartão verde (nome vem da tag). Sem d = nenhuma recarga encontrada.
+const SEED_PARTIU = [{"n": "Adriana Satilio Rosa", "d": "2026-09-28", "v": 286.0, "c": "01.17.06107493-6", "t": "vt"}, {"n": "Alcilea Barbosa Vieira", "d": "2026-10-19", "v": 286.0, "c": "01.17.06110083-1", "t": "vt"}, {"n": "Anna Julia Dos Santos Dias", "d": "2026-11-25", "v": 286.0, "c": "01.17.06107497-9", "t": "vt"}, {"n": "Bianca Batista Carrero", "d": "2026-12-07", "v": 286.0, "c": "01.17.06107499-5", "t": "vt"}, {"n": "Cassiane Monteiro De Oliveira Barros", "c": "01.17.06107501-1", "t": "vt"}, {"n": "Daiane Rodrigues De Oliveira", "d": "2026-11-19", "v": 286.0, "c": "01.17.06107504-5", "t": "vt"}, {"n": "Dario Vinicius Jaco Moraes", "d": "2026-05-11", "v": 286.0, "c": "01.17.06107506-1", "t": "vt"}, {"n": "Fabiana Pinheiro Heckert", "d": "2026-11-10", "v": 286.0, "c": "01.17.06126296-1", "t": "vt"}, {"n": "Gian Vitoriano Alexandre", "d": "2026-10-27", "v": 286.0, "c": "01.17.06107514-2", "t": "vt"}, {"n": "Iago De Souza Soares", "d": "2026-11-06", "v": 286.0, "c": "01.17.06113676-1", "t": "vt"}, {"n": "Igor Tieni Daniel", "d": "2026-11-05", "v": 286.0, "c": "01.17.06107517-7", "t": "vt"}, {"n": "Janeth Ednea Da Silva", "d": "2026-12-07", "v": 286.0, "c": "01.17.06107518-5", "t": "vt"}, {"n": "Jefferson De Assis Nascimento", "d": "2026-12-03", "v": 286.0, "c": "01.17.06107519-3", "t": "vt"}, {"n": "Jonatas Vieira Da Silva", "d": "2026-12-09", "v": 242.0, "c": "01.17.06109787-1", "t": "vt"}, {"n": "Jose Joaquin Meneses Lopez", "d": "2026-05-28", "v": 286.0, "c": "01.17.06107522-3", "t": "vt"}, {"n": "Karolayne Moura Da Silva", "d": "2026-11-04", "v": 286.0, "c": "01.17.06107523-1", "t": "vt"}, {"n": "Leandro Do Nascimento Braga", "d": "2026-09-21", "v": 286.0, "c": "01.17.06107525-8", "t": "vt"}, {"n": "Leonardo Da Silva Junior", "d": "2026-08-06", "v": 286.0, "c": "01.17.06107571-1", "t": "vt"}, {"n": "Leonardo Da Silva Santos Dutra", "c": "01.17.06116736-5", "t": "vt"}, {"n": "Leila Da Rocha Andrade", "d": "2026-12-03", "v": 286.0, "c": "01.17.06107526-6", "t": "vt"}, {"n": "Matheus Moura Severo Coimbra", "d": "2026-09-08", "v": 143.0, "c": "01.17.06107574-6", "t": "vt"}, {"n": "Natan Marques Marinho", "d": "2026-11-24", "v": 286.0, "c": "01.17.06107440-5", "t": "vt"}, {"n": "Natan Seabra Freitas Py", "c": "01.17.06107441-3", "t": "vt"}, {"n": "Rodrigo Godinho Pacheco", "d": "2026-11-12", "v": 286.0, "c": "01.17.06107444-8", "t": "vt"}, {"n": "Ronaldo Lopes De Brito Junior", "d": "2026-09-28", "v": 286.0, "c": "01.17.06107446-4", "t": "vt"}, {"n": "Suzana Peixoto Da Silva", "d": "2026-12-03", "v": 286.0, "c": "01.17.06107448-1", "t": "vt"}, {"n": "Tania Catarina Rodrigues", "d": "2026-11-24", "v": 286.0, "c": "01.17.06107449-9", "t": "vt"}, {"n": "Thaissa Monteiro Dos Santos", "d": "2026-12-11", "v": 242.0, "c": "01.17.06107450-2", "t": "vt"}, {"n": "Willian Damiao Machado", "d": "2026-11-06", "v": 286.0, "c": "01.17.06127050-6", "t": "vt"}, {"n": "Thayna Flores De Oliveira", "d": "2026-08-10", "v": 286.0, "c": "01.17.06126670-3", "t": "vt"}, {"n": "Eliane De Souza Guimaraes", "d": "2026-12-11", "v": 242.0, "c": "01.17.06107508-8", "t": "vt"}, {"n": "Brendon Herdy Guimaraes", "d": "2026-11-10", "v": 286.0, "c": "01.17.06110472-1", "t": "vt"}, {"n": "Andre Lourenco Da Silva", "d": "2026-11-24", "v": 286.0, "c": "01.17.06110890-3", "t": "vt"}, {"n": "Greison De Souza Medeiros", "d": "2026-11-24", "v": 286.0, "c": "01.17.06110297-2", "t": "vt"}, {"n": "Bernardo Ferreira Santos", "d": "2026-12-11", "v": 242.0, "c": "01.17.06116228-2", "t": "vt"}, {"n": "Lucinea Borrher", "d": "2026-06-01", "v": 286.0, "c": "01.17.06127049-2", "t": "vt"}, {"n": "Julia Amaral Da Silva", "d": "2026-11-11", "v": 286.0, "c": "01.17.06125221-4", "t": "vt"}, {"n": "Iuri Herick Da Silva", "d": "2026-11-24", "v": 286.0, "c": "01.17.06110391-1", "t": "vt"}, {"n": "Queren Oliveira Modesto", "c": "01.17.06110350-2", "t": "vt"}, {"n": "Lucas Miranda Dos Santos", "c": "01.17.06113677-1", "t": "vt"}, {"n": "Amanda Ramos De Lima", "c": "01.17.06111461-1", "t": "vt"}, {"n": "Miguel Laureano De Jesus", "c": "01.17.06111260-9", "t": "vt"}, {"n": "Samuel Ribeiro Da Silva", "c": "01.17.06111261-7", "t": "vt"}, {"n": "Marcos Martins Do Canto", "d": "2026-12-11", "v": 242.0, "c": "01.17.06111259-5", "t": "vt"}, {"n": "Alana Maria Da Silva Araujo", "d": "2026-11-17", "v": 286.0, "c": "01.17.06111258-7", "t": "vt"}, {"n": "Alef Damasceno Miranda", "c": "01.17.06116732-2", "t": "vt"}, {"n": "Kayllane Santos De Jesus", "c": "01.17.06116734-9", "t": "vt"}, {"n": "Dulcilene Mattos Dos Reis", "c": "01.17.06116733-1", "t": "vt"}, {"n": "Lavinia Souza", "c": "01.17.06116735-7", "t": "vt"}, {"n": "Nelson", "d": "2026-12-10", "v": 120.0, "c": "01.22.01780877-2", "t": "verde"}, {"n": "Ana Clara", "c": "01.22.01780874-8", "t": "verde"}, {"n": "Ralyson", "d": "2026-12-07", "v": 286.0, "c": "01.22.01780876-4", "t": "verde"}, {"n": "Arlei", "d": "2026-11-25", "v": 130.0, "c": "01.22.02362255-3", "t": "verde"}, {"n": "Wendell Verly", "d": "2026-11-11", "v": 220.0, "c": "01.22.02362247-2", "t": "verde"}, {"n": "Joao Marcos", "c": "01.22.02362276-6", "t": "verde"}, {"n": "Victoria", "d": "2026-11-13", "v": 240.0, "c": "01.22.02362271-5", "t": "verde"}, {"n": "Tamirys", "d": "2026-12-10", "v": 240.0, "c": "01.22.02362254-5", "t": "verde"}, {"n": "Emily", "d": "2026-12-04", "v": 260.0, "c": "01.22.02362249-9", "t": "verde"}, {"n": "Ana Clara Cardoso", "d": "2026-11-18", "v": 240.0, "c": "01.22.02362237-5", "t": "verde"}, {"n": "Luiz Eduardo", "d": "2026-12-03", "v": 265.0, "c": "01.22.02362227-8", "t": "verde"}, {"n": "Kaike", "d": "2026-12-04", "v": 286.0, "c": "01.22.02362146-8", "t": "verde"}, {"n": "Ana Julya", "d": "2026-10-21", "v": 286.0, "c": "01.22.02362316-9", "t": "verde"}, {"n": "Josue", "d": "2026-12-10", "v": 150.0, "c": "01.22.02362301-1", "t": "verde"}]; // passagem: últimas recargas do portal // app antigo: fica guardado como backup, nunca é apagado nem alterado
+
+let appP=null, dbP=null, authP=null, appF=null, dbF=null, authF=null;
+try{
+  // Os nomes "passagem" e "folha" são os mesmos que o Gestão usa ao entrar nesses bancos:
+  // o login feito no Gestão já vale aqui.
+  appP = firebase.initializeApp(CFG_PASSAGEM, 'passagem');
+  dbP = appP.firestore(); authP = appP.auth();
+  appF = firebase.initializeApp(CFG_FOLHA, 'folha');
+  dbF = appF.firestore(); authF = appF.auth();
+}catch(e){
+  console.error(e);
+}
+
+/* ---------- Estado (só em memória, vindo da nuvem) ---------- */
+let recargas = [];        // [{id, matricula, nome, valor, dataRecarga, vencimento, ...}]
+let cartoes = {};         // chave -> {tipoCartao, nome, matricula}
+let colaboradores = [];   // Folha + cadastro da Passagem: [{chave, matricula, nome, funcao, manual?}]
+let colabFolha = [], colabManuais = [], colabsProntos = false;
+function montarColaboradores(){
+  colaboradores = colabFolha.concat(colabManuais).sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt-BR'); });
+}
+let recargasProntas = false, cartoesProntos = false, folhaPronta = false, configPronta = false;
+let diaria = 11; // valor de um dia de passagem (R$)
+let folhaErro = '';
+let filtroPainel = null;
+let abaAtual = 'painel';
+let salvando = 0;
+let erroFatal = ''; // quando preenchido, a tela fica parada mostrando o motivo
+
+/* ---------- Utilidades ---------- */
+function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function norm(n){ return String(n||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+function chaveDoc(k){ return String(k||'').replace(/[\/.#\[\]]/g,'_').slice(0,140) || 'sem-chave'; }
+function z(n){ return String(n).padStart(2,'0'); }
+function isoLocal(d){ return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate()); }
+function hojeISO(){ return isoLocal(new Date()); }
+function somarDias(iso, dias){ const p=iso.split('-').map(Number); const d=new Date(p[0],p[1]-1,p[2]); d.setDate(d.getDate()+dias); return isoLocal(d); }
+function diasAte(iso){ const p=iso.split('-').map(Number), h=hojeISO().split('-').map(Number); return Math.round((Date.UTC(p[0],p[1]-1,p[2]) - Date.UTC(h[0],h[1]-1,h[2]))/86400000); }
+function fmtData(iso){ if(!iso) return '--'; const p=iso.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function fmtMoeda(v){ return 'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function parseValor(t){ t=String(t||'').trim().replace(/\s|R\$/g,''); if(!t) return NaN; if(t.indexOf(',')>=0) t=t.replace(/\./g,'').replace(',','.'); return parseFloat(t); }
+function toast(msg, tipo){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast show'+(tipo==='err'?' err':''); clearTimeout(t._h); t._h=setTimeout(function(){ t.className='toast'+(tipo==='err'?' err':''); }, tipo==='err'?5000:2600); }
+function setStatus(txt, cls){ const s=document.getElementById('status'); s.className='status'+(cls?' '+cls:''); document.getElementById('status-txt').textContent=txt; }
+function atualizarStatus(){
+  if(salvando>0) return setStatus('Salvando na nuvem...', 'salvando');
+  if(recargasProntas && cartoesProntos && configPronta) setStatus('Tudo salvo na nuvem', 'ok');
+}
+
+let _modalCb=null;
+function confirmar(titulo, texto, rotuloOk){
+  return new Promise(function(resolve){
+    document.getElementById('modal-titulo').textContent=titulo;
+    document.getElementById('modal-texto').textContent=texto;
+    document.getElementById('modal-ok').textContent=rotuloOk||'Confirmar';
+    _modalCb=resolve;
+    document.getElementById('modal-bg').classList.add('show');
+  });
+}
+function fecharModal(ok){ document.getElementById('modal-bg').classList.remove('show'); if(_modalCb){ const cb=_modalCb; _modalCb=null; cb(ok); } }
+
+// Toda gravação passa por aqui: só avisa "salvo" depois que a nuvem confirmou.
+async function gravar(promessaFn, msgOk){
+  salvando++; atualizarStatus();
+  try{
+    await promessaFn();
+    if(msgOk) toast(msgOk);
+    return true;
+  }catch(e){
+    console.error(e);
+    toast('Não foi possível salvar na nuvem: '+(e && e.code==='permission-denied' ? 'sem permissão no banco da Passagem.' : 'confira a internet e tente de novo.'), 'err');
+    return false;
+  }finally{
+    salvando--; atualizarStatus();
+  }
+}
+
+/* ---------- Regras da recarga ----------
+   Cada dia de passagem custa "diaria" (R$ 11). A recarga vale floor(valor / diaria) dias de trabalho.
+   Todos trabalham na escala 5x2: cada 5 dias de trabalho duram 7 dias corridos
+   (22 dias = 30 corridos, 10 dias = 14 corridos). */
+function diasDaRecarga(valor, d){ d=Number(d)||diaria; return Math.floor((Number(valor)||0)/d + 1e-9); }
+function duracaoCorrida(dias){ return Math.floor(dias/5)*7 + dias%5; }
+function diasTrabalhoDecorridos(desdeIso){ const e=Math.max(0, -diasAte(desdeIso)); return Math.floor(e/7)*5 + Math.min(e%7,5); }
+
+/* ---------- Colaboradores: casamento com as recargas ---------- */
+function colabDaRecarga(r){
+  if(r.matricula){ const c=colaboradores.find(function(c){ return c.matricula===r.matricula; }); if(c) return c; }
+  const n=norm(r.nome);
+  return colaboradores.find(function(c){ return norm(c.nome)===n; }) || null;
+}
+function recargasDoColab(c){
+  const n=norm(c.nome);
+  return recargas.filter(function(r){ return (r.matricula && r.matricula===c.matricula) || norm(r.nome)===n; })
+    .sort(function(a,b){ return b.dataRecarga.localeCompare(a.dataRecarga) || String(b.criadoEm||'').localeCompare(String(a.criadoEm||'')); });
+}
+function infoCartao(c){ return cartoes[c.chave] || {}; }
+function diariaDe(c){ const v=Number(infoCartao(c).diaria); return v>0 ? v : diaria; }
+function tipoCartao(c){ return infoCartao(c).tipoCartao || 'comum'; }
+function usoCartao(c){ return infoCartao(c).uso || 'diario'; }
+function emprestimoDe(c){ const e=infoCartao(c).emprestimo; return (e && e.deNome) ? e : null; }
+function catVenc(iso){ const d=diasAte(iso); return d<0 ? 'vencido' : (d<=3 ? 'agora' : (d<=7 ? 'semana' : 'ok')); }
+function textoStatus(st, iso){
+  if(st==='naoUsa') return 'Não usa cartão';
+  if(st==='eventual') return 'Não usa todo dia';
+  if(st==='semRegistro') return 'Sem recarga';
+  if(st==='foraFolha') return 'Fora do cadastro';
+  if(st==='demitido') return 'Demitido';
+  const d=diasAte(iso);
+  if(d<0) return 'Acabou há '+Math.abs(d)+'d';
+  if(d===0) return 'Acaba hoje';
+  if(st==='ok') return 'Em dia ('+d+'d)';
+  return 'Faltam '+d+(d===1?' dia':' dias');
+}
+function tagStatus(st, iso){ const cls = {vencido:'vencido',agora:'vencido',semana:'proximo',ok:'ok'}[st] || 'neutro'; return '<span class="tag '+cls+'">'+textoStatus(st, iso)+'</span>'; }
+function rotuloCartao(t){ return t==='nenhum' ? 'Não usa cartão' : (t==='verde' ? 'Cartão verde' : (t==='riocard' ? 'Riocard' : 'Cartão comum')); }
+function tagCartao(t){ return '<span class="tag '+(t==='nenhum'?'neutro':(t==='verde'?'verde':(t==='riocard'?'riocard':'comum')))+'">'+rotuloCartao(t)+'</span>'; }
+function statusRecarga(r){
+  const c=colabDaRecarga(r);
+  if(!c) return r.demitido ? 'demitido' : 'foraFolha';
+  if(tipoCartao(c)==='nenhum') return 'naoUsa';
+  if(usoCartao(c)==='eventual') return 'eventual';
+  return catVenc(r.vencimento);
+}
+function diasTxt(r){ const n = r.dias!=null ? r.dias : null; return n!=null ? n+(n===1?' dia':' dias') : '--'; }
+
+/* ---------- Carregamento ---------- */
+function esperarLogin(auth, ms){
+  return new Promise(function(resolve){
+    if(!auth) return resolve(null);
+    let feito=false, parar=null;
+    function fim(u){ if(feito) return; feito=true; setTimeout(function(){ if(parar) parar(); }, 0); resolve(u); }
+    parar = auth.onAuthStateChanged(function(u){ if(u) fim(u); });
+    setTimeout(function(){ fim(auth.currentUser||null); }, ms||6000);
+  });
+}
+
+async function iniciar(){
+  if(!dbP){ mostrarErroFatal('Não foi possível carregar o Firebase. Confira a internet e recarregue a página.'); return; }
+  const [uP] = await Promise.all([esperarLogin(authP, 6000), esperarLogin(authF, 6000)]);
+  if(!uP){
+    mostrarErroFatal('A sessão do banco da Passagem não foi iniciada. 1) Confira se no Firebase do projeto passagens-1a6ae, em Authentication, o login por e-mail/senha está ativo e existe um usuário com o mesmo e-mail e senha do Gestão. 2) Depois clique em Sair no Gestão e entre de novo uma vez.');
+    return;
+  }
+  carregarCadastroFolha(false);
+  dbP.collection(COL_RECARGAS).onSnapshot(function(snap){
+    recargas = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); })
+      .filter(function(r){ return r && r.dataRecarga && r.vencimento; });
+    recargasProntas = true;
+    aposCarregar();
+  }, function(e){ erroLeitura(e); });
+  dbP.collection(DOC_CONFIG[0]).doc(DOC_CONFIG[1]).onSnapshot(function(d){
+    const v = d.exists ? Number((d.data()||{}).diaria) : NaN;
+    diaria = v>0 ? v : 11; configPronta = true;
+    document.getElementById('rec-diaria-txt').textContent = fmtMoeda(diaria);
+    atualizarPrevia();
+    aposCarregar();
+  }, function(e){ erroLeitura(e); });
+  dbP.collection(COL_COLABS).onSnapshot(function(snap){
+    colabManuais = snap.docs.map(function(d){ const x=d.data()||{}; return { chave: chaveDoc('pass-'+d.id), matricula: 'pass-'+d.id, nome: String(x.nome||'').trim(), funcao: x.funcao||'', manual: true, docId: d.id }; })
+      .filter(function(c){ return c.nome; });
+    colabsProntos = true; montarColaboradores();
+    aposCarregar();
+  }, function(e){ erroLeitura(e); });
+  dbP.collection(COL_CARTOES).onSnapshot(function(snap){
+    const m={}; snap.docs.forEach(function(d){ m[d.id]=d.data(); });
+    cartoes = m; cartoesProntos = true;
+    aposCarregar();
+  }, function(e){ erroLeitura(e); });
+}
+
+function erroLeitura(e){
+  console.error(e);
+  if(e && e.code==='permission-denied') mostrarErroFatal('O banco da Passagem recusou o acesso (permissão). Confira se o seu usuário existe no projeto passagens-1a6ae e se as regras do Firestore foram publicadas.');
+  else { setStatus('Sem conexão com a nuvem', 'erro'); toast('Conexão com a nuvem perdida. Nada foi alterado; ao voltar a internet a tela se atualiza.', 'err'); }
+}
+
+function mostrarErroFatal(msg){
+  erroFatal = msg;
+  document.getElementById('area-carregando').style.display='none';
+  document.getElementById('area-app').style.display='none';
+  document.getElementById('avisos').innerHTML='<div class="aviso-box erro">'+esc(msg)+'</div>';
+  setStatus('Sem acesso', 'erro');
+}
+
+async function carregarCadastroFolha(manual){
+  const btn=document.getElementById('btn-atualizar-folha'); btn.disabled=true;
+  try{
+    if(!authF || !authF.currentUser) throw {code:'sem-login'};
+    const snap = await dbF.collection('colaboradores_manual').doc('lista').get();
+    const itens = snap.exists ? (snap.data().itens||[]) : [];
+    const vistos={};
+    colabFolha = itens.filter(function(c){ return c && c.nome; }).map(function(c){
+      const matricula = String(c.matricula||'').trim();
+      return { chave: chaveDoc(matricula || ('nome-'+norm(c.nome))), matricula: matricula, nome: String(c.nome).trim(), funcao: c.funcao||'' };
+    }).filter(function(c){ if(vistos[c.chave]) return false; vistos[c.chave]=1; return true; })
+      .sort(function(a,b){ return a.nome.localeCompare(b.nome,'pt-BR'); });
+    montarColaboradores();
+    folhaErro=''; folhaPronta=true;
+    document.getElementById('colab-origem').textContent = colabFolha.length+' da Folha'+(colabManuais.length?' · '+colabManuais.length+' cadastrado(s) aqui':'')+' · atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    if(manual) toast('Colaboradores atualizados pelo cadastro da Folha');
+  }catch(e){
+    console.error(e);
+    folhaErro = (e && e.code==='sem-login') ? 'A sessão da Folha não foi iniciada, então a lista de colaboradores não carregou. Saia e entre de novo no Gestão uma vez.' : 'Não consegui ler o cadastro da Folha agora. Clique em "Atualizar colaboradores da Folha" para tentar de novo.';
+    folhaPronta = true;
+    if(manual) toast(folhaErro, 'err');
+  }finally{
+    btn.disabled=false;
+    aposCarregar();
+  }
+}
+
+let _migracaoChecada=false;
+function aposCarregar(){
+  if(erroFatal) return;
+  atualizarStatus();
+  renderAvisos();
+  if(!(recargasProntas && cartoesProntos && folhaPronta && configPronta && colabsProntos)) return;
+  document.getElementById('area-carregando').style.display='none';
+  document.getElementById('area-app').style.display='block';
+  if(!_migracaoChecada && !folhaErro){ _migracaoChecada=true; migrarDoAppAntigo().then(importarPlanilhaPartiu); }
+  renderTudo();
+}
+
+function renderAvisos(){
+  if(erroFatal) return;
+  let h='';
+  if(folhaErro) h+='<div class="aviso-box">'+esc(folhaErro)+'</div>';
+  const fora = recargas.filter(function(r){ return folhaPronta && !folhaErro && !r.demitido && !colabDaRecarga(r); });
+  if(fora.length){
+    const nomes={}; fora.forEach(function(r){ nomes[r.nome]=(nomes[r.nome]||0)+1; });
+    const lista=Object.keys(nomes).sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+    h+='<div class="aviso-box"><div style="margin-bottom:.5rem">'+fora.length+' recarga(s) com nome que não bate com o cadastro da Folha. Clique em Vincular para dizer quem é a pessoa (as recargas passam para ela e entram no painel) ou em Demitido para tirar o nome deste aviso.</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:.4rem">'+lista.map(function(n){
+        return '<span style="display:inline-flex;align-items:center;gap:.35rem;background:#fff;border:1px solid #FEDF89;border-radius:8px;padding:3px 4px 3px 9px">'+esc(n)+' ('+nomes[n]+') <button class="btn btn-outline btn-sm" data-nome="'+esc(n)+'" onclick="abrirVinculo(this.getAttribute(\'data-nome\'))">Vincular</button><button class="btn btn-outline btn-sm" data-nome="'+esc(n)+'" onclick="marcarDemitido(this.getAttribute(\'data-nome\'))">Demitido</button></span>';
+      }).join('')+'</div></div>';
+  }
+  document.getElementById('avisos').innerHTML=h;
+}
+
+/* ---------- Migração única do app antigo (documento passagem/dados) ---------- */
+function casarNomeAntigo(nomeAntigo){
+  const n=norm(nomeAntigo);
+  let c=colaboradores.find(function(c){ return norm(c.nome)===n; });
+  if(c) return c;
+  const tokens=n.split(' ').filter(Boolean);
+  if(!tokens.length) return null;
+  const cand=colaboradores.filter(function(c){ const t=norm(c.nome).split(' '); return tokens.every(function(x){ return t.indexOf(x)>=0; }); });
+  return cand.length===1 ? cand[0] : null;
+}
+async function migrarDoAppAntigo(){
+  try{
+    const metaRef = dbP.collection(DOC_MIGRACAO[0]).doc(DOC_MIGRACAO[1]);
+    const meta = await metaRef.get();
+    if(meta.exists) return;
+    const antigo = await dbP.collection(DOC_ANTIGO[0]).doc(DOC_ANTIGO[1]).get();
+    if(!antigo.exists){ await metaRef.set({feitoEm:new Date().toISOString(), recargas:0, cartoes:0, obs:'sem dados antigos'}); return; }
+    const d = antigo.data()||{};
+    const colabAnt = Array.isArray(d.colaboradores) ? d.colaboradores : [];
+    const recAnt = Array.isArray(d.recargas) ? d.recargas : [];
+    const porId={}; colabAnt.forEach(function(c){ if(c && c.id) porId[c.id]=c; });
+    const batchOps=[]; let nRec=0, nCart=0; const semCadastro={};
+    recAnt.forEach(function(r){
+      if(!r || !r.dataRecarga) return;
+      const ca = porId[r.colaboradorId];
+      const nomeAnt = ca ? ca.nome : '(removido)';
+      const c = ca ? casarNomeAntigo(ca.nome) : null;
+      if(!c) semCadastro[nomeAnt]=1;
+      const id = chaveDoc('antigo-'+(r.id||(nomeAnt+'-'+r.dataRecarga+'-'+r.valor)));
+      batchOps.push({ref: dbP.collection(COL_RECARGAS).doc(id), data:{
+        matricula: c ? c.matricula : '', nome: c ? c.nome : nomeAnt,
+        valor: Number(r.valor)||0, dataRecarga: r.dataRecarga, vencimento: r.vencimento || somarDias(r.dataRecarga,30),
+        criadoEm: new Date().toISOString(), origem:'app-antigo'
+      }});
+      nRec++;
+    });
+    colabAnt.forEach(function(ca){
+      if(!ca || !ca.nome) return;
+      const tipo = ca.tipoCartao || (ca.usaCartao===false ? 'nenhum' : 'comum');
+      if(tipo==='comum') return; // comum já é o padrão
+      const c = casarNomeAntigo(ca.nome);
+      if(!c) return;
+      batchOps.push({ref: dbP.collection(COL_CARTOES).doc(c.chave), data:{ matricula:c.matricula, nome:c.nome, tipoCartao:tipo, atualizadoEm:new Date().toISOString(), origem:'app-antigo' }});
+      nCart++;
+    });
+    if(!batchOps.length){ await metaRef.set({feitoEm:new Date().toISOString(), recargas:0, cartoes:0}); return; }
+    const ok = await gravar(async function(){
+      for(let i=0;i<batchOps.length;i+=400){
+        const b=dbP.batch();
+        batchOps.slice(i,i+400).forEach(function(op){ b.set(op.ref, op.data, {merge:true}); });
+        await b.commit();
+      }
+      await metaRef.set({feitoEm:new Date().toISOString(), recargas:nRec, cartoes:nCart, semCadastro:Object.keys(semCadastro)});
+    });
+    if(ok) toast(nRec+' recarga(s) do app antigo trazidas para cá');
+  }catch(e){
+    console.error('migracao', e);
+    toast('Não consegui trazer os dados do app antigo agora. Vou tentar de novo na próxima vez que abrir.', 'err');
+  }
+}
+
+/* ---------- Importação única da planilha do portal Partiu ---------- */
+async function importarPlanilhaPartiu(){
+  try{
+    const metaRef = dbP.collection(DOC_IMPORT_PARTIU[0]).doc(DOC_IMPORT_PARTIU[1]);
+    const meta = await metaRef.get();
+    if(meta.exists) return;
+    const ops=[]; let nRec=0, nCart=0; const semCadastro=[];
+    SEED_PARTIU.forEach(function(s){
+      const c = casarNomeAntigo(s.n);
+      if(!c) semCadastro.push(s.n);
+      if(c){
+        const dadosCartao = { matricula:c.matricula, nome:c.nome, numeroCartao:s.c, atualizadoEm:new Date().toISOString() };
+        if(s.t==='verde') dadosCartao.tipoCartao='verde';
+        ops.push({ref: dbP.collection(COL_CARTOES).doc(c.chave), data:dadosCartao}); nCart++;
+      }
+      if(!s.d) return;
+      const nome = c ? c.nome : s.n;
+      // não duplica se já existe recarga dessa pessoa nessa data (por exemplo, vinda do app antigo)
+      const jaTem = recargas.some(function(r){ return r.dataRecarga===s.d && (norm(r.nome)===norm(nome) || (c && r.matricula && r.matricula===c.matricula)); });
+      if(jaTem) return;
+      const dias = diasDaRecarga(s.v, 11);
+      ops.push({ref: dbP.collection(COL_RECARGAS).doc(chaveDoc('partiu-'+norm(s.n)+'-'+s.d)), data:{
+        matricula: c ? c.matricula : '', nome: nome, valor: s.v, diaria: 11, dias: dias,
+        dataRecarga: s.d, vencimento: somarDias(s.d, duracaoCorrida(dias)), numeroCartao: s.c,
+        criadoEm: new Date().toISOString(), origem: 'portal-partiu'
+      }});
+      nRec++;
+    });
+    const ok = await gravar(async function(){
+      for(let i=0;i<ops.length;i+=400){
+        const b=dbP.batch();
+        ops.slice(i,i+400).forEach(function(op){ b.set(op.ref, op.data, {merge:true}); });
+        await b.commit();
+      }
+      await metaRef.set({feitoEm:new Date().toISOString(), recargas:nRec, cartoes:nCart, semCadastro:semCadastro});
+    });
+    if(ok) toast(nRec+' recarga(s) do portal Partiu trazidas para cá');
+  }catch(e){
+    console.error('importacao partiu', e);
+    toast('Não consegui trazer as recargas do portal agora. Vou tentar de novo na próxima vez que abrir.', 'err');
+  }
+}
+
+/* ---------- Navegação ---------- */
+function mudarAba(a){
+  abaAtual=a;
+  document.querySelectorAll('.aba').forEach(function(b){ b.classList.toggle('ativo', b.getAttribute('data-aba')===a); });
+  document.querySelectorAll('.aba-conteudo').forEach(function(d){ d.style.display = d.id==='aba-'+a ? 'block' : 'none'; });
+  renderTudo();
+}
+function renderTudo(){
+  if(!(recargasProntas && cartoesProntos && folhaPronta && configPronta && colabsProntos)) return;
+  renderAvisos();
+  renderSelectColab();
+  renderPainel();
+  renderRecargas();
+  renderColaboradores();
+}
+
+/* ---------- Painel ---------- */
+function linhasPainel(){
+  return colaboradores.map(function(c){
+    const tipo=tipoCartao(c), uso=usoCartao(c), emp=emprestimoDe(c);
+    // usando cartão emprestado de outro colaborador: vale a última recarga do cartão do dono
+    const dono = (emp && emp.deChave && emp.deChave!=='empresa') ? colaboradores.find(function(x){ return x.chave===emp.deChave; }) : null;
+    const ult = (dono ? recargasDoColab(dono)[0] : recargasDoColab(c)[0]) || null;
+    let cat;
+    if(dono) cat = ult ? catVenc(ult.vencimento) : 'semRegistro';
+    else if(tipo==='nenhum') cat='naoUsa';
+    else if(uso==='eventual') cat='eventual';
+    else if(!ult) cat='semRegistro';
+    else cat=catVenc(ult.vencimento);
+    if(cat==='vencido') cat='agora';
+    return {c:c, tipo: dono ? tipoCartao(dono) : tipo, uso:uso, ult:ult, emp:emp, cat:cat};
+  });
+}
+const PESO_CAT={agora:0, semana:1, semRegistro:2, ok:3, eventual:4, naoUsa:5};
+function filtrarPainel(t){ filtroPainel = filtroPainel===t ? null : t; renderPainel(); }
+function renderPainel(){
+  const linhas=linhasPainel();
+  const cont={agora:0,semana:0,ok:0,semRegistro:0,eventual:0,emprestado:0};
+  linhas.forEach(function(l){ if(cont[l.cat]!=null) cont[l.cat]++; if(l.emp) cont.emprestado++; });
+  Object.keys(cont).forEach(function(k){
+    document.getElementById('st-'+k).textContent=cont[k];
+    document.getElementById('card-'+k).classList.toggle('filtro-ativo', filtroPainel===k);
+  });
+  const rot={agora:'Recarregar agora',semana:'Acabam esta semana',ok:'Em dia',semRegistro:'Sem recarga (uso diário)',eventual:'Não usam todo dia',emprestado:'Com cartão emprestado'};
+  let lista;
+  if(!filtroPainel) lista=linhas.filter(function(l){ return l.cat==='agora' || l.cat==='semana'; });
+  else if(filtroPainel==='emprestado') lista=linhas.filter(function(l){ return !!l.emp; });
+  else lista=linhas.filter(function(l){ return l.cat===filtroPainel; });
+  lista.sort(function(a,b){
+    if(PESO_CAT[a.cat]!==PESO_CAT[b.cat]) return PESO_CAT[a.cat]-PESO_CAT[b.cat];
+    if(a.ult && b.ult) return a.ult.vencimento.localeCompare(b.ult.vencimento);
+    return a.c.nome.localeCompare(b.c.nome,'pt-BR');
+  });
+  document.getElementById('painel-titulo').textContent = filtroPainel ? rot[filtroPainel] : 'Precisam recarregar (uso diário)';
+  document.getElementById('painel-aviso').innerHTML = filtroPainel ? '<div class="aviso">Mostrando: <b>'+rot[filtroPainel]+'</b> ('+lista.length+') <button class="link-btn" onclick="filtrarPainel(null)">Voltar para quem precisa recarregar</button></div>' : '';
+  const el=document.getElementById('painel-tabela');
+  if(!lista.length){ el.innerHTML='<div class="vazio">'+(filtroPainel?'Ninguém nessa situação.':'Ninguém precisa recarregar nos próximos 7 dias.')+'</div>'; }
+  else el.innerHTML='<div class="tabela-wrap"><table><thead><tr><th>Colaborador</th><th>Cartão</th><th>Última recarga</th><th>Dias usados</th><th>Acaba em</th><th>Situação</th></tr></thead><tbody>'+
+    lista.map(function(l){
+      const u=l.ult;
+      let usados='--';
+      if(u && u.dias!=null && l.uso==='diario' && l.tipo!=='nenhum'){ usados=Math.min(diasTrabalhoDecorridos(u.dataRecarga), u.dias)+' de '+u.dias; }
+      const empTxt = l.emp ? '<div style="font-size:.74rem;color:var(--texto-3);margin-top:2px">usando cartão de '+esc(l.emp.deNome)+'</div>' : '';
+      return '<tr><td>'+esc(l.c.nome)+empTxt+'</td><td>'+tagCartao(l.tipo)+'</td><td>'+(u?fmtData(u.dataRecarga)+' · '+fmtMoeda(u.valor):'--')+'</td><td>'+usados+'</td><td>'+(u?fmtData(u.vencimento):'--')+'</td><td>'+tagStatus(l.cat, u&&u.vencimento)+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  // cartoes emprestados
+  const emps=linhas.filter(function(l){ return !!l.emp; }).sort(function(a,b){ return String(a.emp.desde||'').localeCompare(String(b.emp.desde||'')); });
+  const ee=document.getElementById('painel-emprestimos');
+  if(!emps.length){ ee.innerHTML='<div class="vazio">Nenhum cartão emprestado no momento.</div>'; return; }
+  ee.innerHTML='<div class="tabela-wrap"><table><thead><tr><th>Quem está usando</th><th>Cartão de quem</th><th>Desde</th><th></th></tr></thead><tbody>'+
+    emps.map(function(l){
+      return '<tr><td>'+esc(l.c.nome)+'</td><td>'+esc(l.emp.deNome)+'</td><td>'+fmtData(l.emp.desde)+'</td><td><div class="acoes"><button class="btn btn-outline btn-sm" onclick="devolverCartao(\''+esc(l.c.chave)+'\')">Devolver</button></div></td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+
+/* ---------- Recargas ---------- */
+function renderSelectColab(){
+  const sel=document.getElementById('rec-colab'), atual=sel.value;
+  const lista=colaboradores.filter(function(c){ return tipoCartao(c)!=='nenhum'; });
+  sel.innerHTML='<option value="">Selecione...</option>'+lista.map(function(c){ return '<option value="'+esc(c.chave)+'">'+esc(c.nome)+'</option>'; }).join('');
+  if(atual && lista.some(function(c){ return c.chave===atual; })) sel.value=atual;
+}
+function atualizarPrevia(){
+  const v=parseValor(document.getElementById('rec-valor').value), data=document.getElementById('rec-data').value;
+  const venc=document.getElementById('rec-venc');
+  const cs=colaboradores.find(function(x){ return x.chave===document.getElementById('rec-colab').value; });
+  const d=cs ? diariaDe(cs) : diaria;
+  document.getElementById('rec-diaria-txt').textContent = fmtMoeda(d)+(cs && d!==diaria ? ' para '+cs.nome : '');
+  const campoDias=document.getElementById('rec-dias');
+  if(!_diasManual) campoDias.value = v>0 ? diasDaRecarga(v, d) : '';
+  const dias=parseInt(campoDias.value,10);
+  if(!(dias>0)){ venc.value=''; return; }
+  venc.value = data ? fmtData(somarDias(data, duracaoCorrida(dias))) : '--';
+}
+let _diasManual=false;
+document.getElementById('rec-dias').addEventListener('input', function(){ _diasManual = this.value!==''; atualizarPrevia(); });
+document.getElementById('rec-data').addEventListener('change', atualizarPrevia);
+document.getElementById('rec-valor').addEventListener('input', atualizarPrevia);
+document.getElementById('rec-colab').addEventListener('change', atualizarPrevia);
+function editarDiaria(){
+  document.getElementById('diaria-valor').value = String(diaria.toFixed(2)).replace('.',',');
+  document.getElementById('modal-diaria').classList.add('show');
+}
+async function salvarDiaria(){
+  const v=parseValor(document.getElementById('diaria-valor').value);
+  if(!(v>0)){ toast('Informe um valor válido.', 'err'); return; }
+  const ok = await gravar(function(){ return dbP.collection(DOC_CONFIG[0]).doc(DOC_CONFIG[1]).set({diaria:Math.round(v*100)/100, atualizadoEm:new Date().toISOString()}, {merge:true}); }, 'Valor do dia salvo');
+  if(ok) document.getElementById('modal-diaria').classList.remove('show');
+}
+
+async function salvarRecarga(){
+  const btn=document.getElementById('btn-salvar');
+  if(btn.disabled) return;
+  const chave=document.getElementById('rec-colab').value;
+  const c=colaboradores.find(function(x){ return x.chave===chave; });
+  const valor=parseValor(document.getElementById('rec-valor').value);
+  const data=document.getElementById('rec-data').value;
+  if(!c){ toast('Selecione o colaborador.', 'err'); return; }
+  if(!(valor>0)){ toast('Informe um valor válido.', 'err'); return; }
+  if(!data){ toast('Informe a data da recarga.', 'err'); return; }
+  const dc=diariaDe(c);
+  const dias=parseInt(document.getElementById('rec-dias').value,10) || diasDaRecarga(valor, dc);
+  if(dias<1){ toast('Informe os dias de passagem.', 'err'); return; }
+  btn.disabled=true;
+  try{
+    const repetida = recargasDoColab(c).some(function(r){ return r.dataRecarga===data; });
+    if(repetida){
+      const ok = await confirmar('Recarga repetida?', c.nome+' já tem uma recarga lançada em '+fmtData(data)+'. Quer lançar outra mesmo assim?', 'Lançar mesmo assim');
+      if(!ok) return;
+    }
+    const reg = { matricula:c.matricula, nome:c.nome, valor:Math.round(valor*100)/100, diaria:dc, dias:dias, dataRecarga:data, vencimento:somarDias(data, duracaoCorrida(dias)), criadoEm:new Date().toISOString() };
+    const ok = await gravar(function(){ return dbP.collection(COL_RECARGAS).add(reg); }, 'Recarga salva na nuvem');
+    if(ok){
+      document.getElementById('rec-valor').value='';
+      document.getElementById('rec-data').value='';
+      document.getElementById('rec-venc').value='';
+      document.getElementById('rec-colab').value='';
+      document.getElementById('rec-dias').value=''; _diasManual=false;
+      atualizarPrevia();
+    }
+  }finally{ btn.disabled=false; }
+}
+
+function listaRecargasFiltrada(){
+  const fn=norm(document.getElementById('f-rec-nome').value);
+  const fs=document.getElementById('f-rec-status').value;
+  return recargas.map(function(r){ const c=colabDaRecarga(r); return {r:r, c:c, st:statusRecarga(r), tipo: c?tipoCartao(c):null}; })
+    .filter(function(x){ return !fn || norm(x.c?x.c.nome:x.r.nome).indexOf(fn)>=0; })
+    .filter(function(x){ return !fs || x.st===fs; });
+}
+function renderRecargas(){
+  const lista=listaRecargasFiltrada().sort(function(a,b){ return b.r.dataRecarga.localeCompare(a.r.dataRecarga) || String(b.r.criadoEm||'').localeCompare(String(a.r.criadoEm||'')); });
+  const el=document.getElementById('recargas-tabela');
+  if(!lista.length){ el.innerHTML='<div class="vazio">Nenhuma recarga encontrada.</div>'; return; }
+  const total=lista.reduce(function(s,x){ return s+(Number(x.r.valor)||0); },0);
+  el.innerHTML='<div class="aviso">'+lista.length+' recarga(s) · total '+fmtMoeda(total)+'</div><div class="tabela-wrap"><table><thead><tr><th>Colaborador</th><th>Cartão</th><th class="num">Valor</th><th>Dias</th><th>Data da recarga</th><th>Acaba em</th><th>Status</th><th></th></tr></thead><tbody>'+
+    lista.map(function(x){
+      return '<tr><td>'+esc(x.c?x.c.nome:x.r.nome)+'</td><td>'+(x.tipo?tagCartao(x.tipo):'<span class="tag neutro">--</span>')+'</td><td class="num">'+fmtMoeda(x.r.valor)+'</td><td>'+diasTxt(x.r)+'</td><td>'+fmtData(x.r.dataRecarga)+'</td><td>'+fmtData(x.r.vencimento)+'</td><td>'+tagStatus(x.st, x.r.vencimento)+'</td>'+
+        '<td><div class="acoes"><button class="btn btn-perigo btn-sm" onclick="removerRecarga(\''+esc(x.r.id)+'\')">Remover</button></div></td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+async function removerRecarga(id){
+  const r=recargas.find(function(x){ return x.id===id; });
+  if(!r) return;
+  const ok = await confirmar('Remover recarga', 'Remover a recarga de '+r.nome+' de '+fmtData(r.dataRecarga)+' ('+fmtMoeda(r.valor)+')?', 'Remover');
+  if(!ok) return;
+  await gravar(function(){ return dbP.collection(COL_RECARGAS).doc(id).delete(); }, 'Recarga removida');
+}
+
+/* ---------- Colaboradores ---------- */
+function renderColaboradores(){
+  if(folhaPronta && !folhaErro) document.getElementById('colab-origem').textContent = colabFolha.length+' da Folha'+(colabManuais.length?' · '+colabManuais.length+' cadastrado(s) aqui':'');
+  const fn=norm(document.getElementById('f-colab-nome').value);
+  const lista=colaboradores.filter(function(c){ return !fn || norm(c.nome).indexOf(fn)>=0; });
+  const el=document.getElementById('colab-tabela');
+  if(!lista.length){ el.innerHTML='<div class="vazio">Nenhum colaborador encontrado.</div>'; return; }
+  el.innerHTML='<div class="tabela-wrap"><table><thead><tr><th>Nome</th><th>Função</th><th>Nº do cartão</th><th>Valor por dia</th><th>Tipo de cartão</th><th>Uso</th><th>Cartão emprestado</th><th>Última recarga</th><th></th></tr></thead><tbody>'+
+    lista.map(function(c){
+      const t=tipoCartao(c), u=usoCartao(c), emp=emprestimoDe(c), ult=recargasDoColab(c)[0];
+      const k=esc(c.chave);
+      const op=function(v){ return '<option value="'+v+'"'+(t===v?' selected':'')+'>'+rotuloCartao(v)+'</option>'; };
+      const opU=function(v,r){ return '<option value="'+v+'"'+(u===v?' selected':'')+'>'+r+'</option>'; };
+      const empCel = emp
+        ? '<span style="font-size:.8rem">De '+esc(emp.deNome)+(emp.desde?' desde '+fmtData(emp.desde):'')+'</span> <button class="btn btn-outline btn-sm" onclick="devolverCartao(\''+k+'\')">Devolver</button>'
+        : '<button class="btn btn-outline btn-sm" onclick="abrirEmprestimo(\''+k+'\')">Marcar emprestado</button>';
+      return '<tr><td>'+esc(c.nome)+(c.manual?' <span class="tag neutro" title="Cadastrado na Passagem, fora da Folha">Passagem</span>':'')+'</td><td style="color:var(--texto-2)">'+esc(c.funcao)+'</td><td style="white-space:nowrap">'+esc(infoCartao(c).numeroCartao||'--')+' <button class="btn btn-outline btn-sm" onclick="editarNumeroCartao(\''+k+'\')">Editar</button></td>'+
+        '<td style="white-space:nowrap">'+fmtMoeda(diariaDe(c))+(Number(infoCartao(c).diaria)>0?'':' <span style="color:var(--texto-3);font-size:.75rem">(padrão)</span>')+'</td>'+
+        '<td><select class="sel-cartao" onchange="salvarCampoCartao(\''+k+'\', \'tipoCartao\', this)">'+op('comum')+op('verde')+op('riocard')+op('nenhum')+'</select></td>'+
+        '<td><select class="sel-cartao" onchange="salvarCampoCartao(\''+k+'\', \'uso\', this)"'+(t==='nenhum'?' disabled':'')+'>'+opU('diario','Usa todo dia')+opU('eventual','Não usa todo dia')+'</select></td>'+
+        '<td style="white-space:nowrap">'+empCel+'</td>'+
+        '<td>'+(ult?fmtData(ult.dataRecarga)+' · '+fmtMoeda(ult.valor):'--')+'</td>'+
+        '<td><div class="acoes"><button class="btn btn-outline btn-sm" onclick="gerarComprovante(\''+k+'\')">Comprovante</button>'+(c.manual?'<button class="btn btn-perigo btn-sm" onclick="excluirColabManual(\''+k+'\')">Excluir</button>':'')+'</div></td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+function abrirCadastroColab(){
+  ['cad-nome','cad-funcao','cad-cartao','cad-diaria'].forEach(function(id){ document.getElementById(id).value=''; });
+  document.getElementById('cad-tipo').value='comum';
+  document.getElementById('modal-cad').classList.add('show');
+  setTimeout(function(){ document.getElementById('cad-nome').focus(); }, 50);
+}
+async function salvarCadastroColab(){
+  const nome=document.getElementById('cad-nome').value.trim().replace(/\s+/g,' ');
+  const funcao=document.getElementById('cad-funcao').value.trim();
+  const cartao=document.getElementById('cad-cartao').value.trim();
+  const tipo=document.getElementById('cad-tipo').value;
+  const dt=document.getElementById('cad-diaria').value.trim();
+  const dv=dt ? parseValor(dt) : null;
+  if(!nome){ toast('Informe o nome.', 'err'); return; }
+  if(dt && !(dv>0)){ toast('Informe um valor por dia válido.', 'err'); return; }
+  const igual=colaboradores.find(function(c){ return norm(c.nome)===norm(nome); });
+  if(igual){ toast(nome+' já está na lista'+(igual.manual?'':' (cadastro da Folha)')+'.', 'err'); return; }
+  const btn=document.getElementById('cad-ok'); btn.disabled=true;
+  const ref=dbP.collection(COL_COLABS).doc();
+  const chave=chaveDoc('pass-'+ref.id);
+  const ok = await gravar(async function(){
+    const b=dbP.batch();
+    b.set(ref, {nome:nome, funcao:funcao, criadoEm:new Date().toISOString()});
+    b.set(dbP.collection(COL_CARTOES).doc(chave), {matricula:'pass-'+ref.id, nome:nome, numeroCartao:cartao, tipoCartao:tipo, diaria: dv?Math.round(dv*100)/100:null, atualizadoEm:new Date().toISOString()}, {merge:true});
+    await b.commit();
+  }, nome+' cadastrado');
+  btn.disabled=false;
+  if(ok) document.getElementById('modal-cad').classList.remove('show');
+}
+async function excluirColabManual(chave){
+  const c=colaboradores.find(function(x){ return x.chave===chave && x.manual; });
+  if(!c) return;
+  const n=recargasDoColab(c).length;
+  const ok = await confirmar('Excluir colaborador', 'Excluir '+c.nome+' da Passagem?'+(n?' As '+n+' recarga(s) dele continuam no histórico, como fora do cadastro.':''), 'Excluir');
+  if(!ok) return;
+  await gravar(function(){ return dbP.collection(COL_COLABS).doc(c.docId).delete(); }, c.nome+' excluído');
+}
+function refCartao(c){ return dbP.collection(COL_CARTOES).doc(c.chave); }
+function baseCartao(c){ return { matricula:c.matricula, nome:c.nome, atualizadoEm:new Date().toISOString() }; }
+async function salvarCampoCartao(chave, campo, sel){
+  const c=colaboradores.find(function(x){ return x.chave===chave; });
+  if(!c) return;
+  const novo=sel.value, antes = campo==='uso' ? usoCartao(c) : tipoCartao(c);
+  const msg = campo==='uso' ? c.nome+': '+(novo==='diario'?'usa todo dia':'não usa todo dia') : c.nome+': '+rotuloCartao(novo);
+  sel.disabled=true;
+  const dados=baseCartao(c); dados[campo]=novo;
+  const ok = await gravar(function(){ return refCartao(c).set(dados, {merge:true}); }, msg);
+  sel.disabled=false;
+  if(!ok) sel.value=antes;
+}
+let _empChave=null;
+function abrirEmprestimo(chave){
+  const c=colaboradores.find(function(x){ return x.chave===chave; });
+  if(!c) return;
+  _empChave=chave;
+  document.getElementById('emp-quem').textContent = c.nome+' está usando o cartão de:';
+  document.getElementById('emp-de').innerHTML = '<option value="">Selecione...</option><option value="empresa">Cartão da empresa</option>'+
+    colaboradores.filter(function(x){ return x.chave!==chave; }).map(function(x){ return '<option value="'+esc(x.chave)+'">'+esc(x.nome)+'</option>'; }).join('');
+  document.getElementById('emp-desde').value = hojeISO();
+  document.getElementById('modal-emp').classList.add('show');
+}
+function fecharEmprestimo(){ document.getElementById('modal-emp').classList.remove('show'); _empChave=null; }
+async function salvarEmprestimo(){
+  const c=colaboradores.find(function(x){ return x.chave===_empChave; });
+  if(!c){ fecharEmprestimo(); return; }
+  const de=document.getElementById('emp-de').value, desde=document.getElementById('emp-desde').value;
+  if(!de){ toast('Escolha de quem é o cartão.', 'err'); return; }
+  const dono = de==='empresa' ? null : colaboradores.find(function(x){ return x.chave===de; });
+  const emp = { deChave: de, deNome: de==='empresa' ? 'Cartão da empresa' : (dono?dono.nome:''), desde: desde||hojeISO() };
+  const btn=document.getElementById('emp-ok'); btn.disabled=true;
+  const dados=baseCartao(c); dados.emprestimo=emp;
+  const ok = await gravar(function(){ return refCartao(c).set(dados, {merge:true}); }, c.nome+' usando cartão de '+emp.deNome);
+  btn.disabled=false;
+  if(ok) fecharEmprestimo();
+}
+async function devolverCartao(chave){
+  const c=colaboradores.find(function(x){ return x.chave===chave; });
+  const emp=c && emprestimoDe(c);
+  if(!emp) return;
+  const ok = await confirmar('Devolver cartão', c.nome+' devolveu o cartão de '+emp.deNome+'?', 'Devolver');
+  if(!ok) return;
+  const dados=baseCartao(c); dados.emprestimo=null;
+  await gravar(function(){ return refCartao(c).set(dados, {merge:true}); }, 'Cartão devolvido');
+}
+
+let _vincNome=null;
+function abrirVinculo(nome){
+  _vincNome=nome;
+  const n=recargas.filter(function(r){ return r.nome===nome && !colabDaRecarga(r); }).length;
+  document.getElementById('vinc-txt').textContent = n+' recarga(s) lançadas como "'+nome+'". Quem é essa pessoa no cadastro da Folha?';
+  const sug=casarNomeAntigo(nome);
+  document.getElementById('vinc-colab').innerHTML='<option value="">Selecione...</option>'+colaboradores.map(function(c){ return '<option value="'+esc(c.chave)+'"'+(sug&&sug.chave===c.chave?' selected':'')+'>'+esc(c.nome)+'</option>'; }).join('');
+  document.getElementById('modal-vinc').classList.add('show');
+}
+async function salvarVinculo(){
+  const chave=document.getElementById('vinc-colab').value;
+  const c=colaboradores.find(function(x){ return x.chave===chave; });
+  if(!c){ toast('Escolha o colaborador.', 'err'); return; }
+  const alvo=recargas.filter(function(r){ return r.nome===_vincNome && !colabDaRecarga(r); });
+  if(!alvo.length){ document.getElementById('modal-vinc').classList.remove('show'); return; }
+  const btn=document.getElementById('vinc-ok'); btn.disabled=true;
+  const ok = await gravar(async function(){
+    for(let i=0;i<alvo.length;i+=400){
+      const b=dbP.batch();
+      alvo.slice(i,i+400).forEach(function(r){ b.set(dbP.collection(COL_RECARGAS).doc(r.id), {matricula:c.matricula, nome:c.nome, nomeOriginal:r.nomeOriginal||r.nome}, {merge:true}); });
+      await b.commit();
+    }
+  }, alvo.length+' recarga(s) vinculadas a '+c.nome);
+  btn.disabled=false;
+  if(ok) document.getElementById('modal-vinc').classList.remove('show');
+}
+async function marcarDemitido(nome){
+  const alvo=recargas.filter(function(r){ return r.nome===nome && !colabDaRecarga(r) && !r.demitido; });
+  if(!alvo.length) return;
+  const ok = await confirmar('Marcar como demitido', nome+' sai deste aviso. As '+alvo.length+' recarga(s) continuam no histórico, marcadas como demitido.', 'Marcar');
+  if(!ok) return;
+  await gravar(async function(){
+    const b=dbP.batch();
+    alvo.forEach(function(r){ b.set(dbP.collection(COL_RECARGAS).doc(r.id), {demitido:true}, {merge:true}); });
+    await b.commit();
+  }, nome+' marcado como demitido');
+}
+let _numChave=null;
+function editarNumeroCartao(chave){
+  const c=colaboradores.find(function(x){ return x.chave===chave; });
+  if(!c) return;
+  _numChave=chave;
+  document.getElementById('num-txt').textContent=c.nome;
+  document.getElementById('num-valor').value=infoCartao(c).numeroCartao||'';
+  const dv=Number(infoCartao(c).diaria);
+  document.getElementById('num-diaria').value = dv>0 ? String(dv.toFixed(2)).replace('.',',') : '';
+  document.getElementById('modal-num').classList.add('show');
+  setTimeout(function(){ document.getElementById('num-valor').focus(); }, 50);
+}
+async function salvarNumeroCartao(){
+  const c=colaboradores.find(function(x){ return x.chave===_numChave; });
+  if(!c) return;
+  const v=document.getElementById('num-valor').value.trim();
+  const dt=document.getElementById('num-diaria').value.trim();
+  const dv=dt ? parseValor(dt) : null;
+  if(dt && !(dv>0)){ toast('Informe um valor por dia válido.', 'err'); return; }
+  const btn=document.getElementById('num-ok'); btn.disabled=true;
+  const dados=baseCartao(c); dados.numeroCartao=v; dados.diaria = dv ? Math.round(dv*100)/100 : null;
+  const novaDiaria = dados.diaria || diaria;
+  // recargas trazidas do portal foram calculadas com o valor padrão: refaz com o valor desta pessoa
+  const doPortal = recargasDoColab(c).filter(function(r){ return r.origem==='portal-partiu'; });
+  const ok = await gravar(async function(){
+    const b=dbP.batch();
+    b.set(refCartao(c), dados, {merge:true});
+    doPortal.forEach(function(r){
+      const dias=diasDaRecarga(r.valor, novaDiaria);
+      b.set(dbP.collection(COL_RECARGAS).doc(r.id), {diaria:novaDiaria, dias:dias, vencimento:somarDias(r.dataRecarga, duracaoCorrida(dias))}, {merge:true});
+    });
+    await b.commit();
+  }, 'Cartão de '+c.nome+' salvo');
+  btn.disabled=false;
+  if(ok) document.getElementById('modal-num').classList.remove('show');
+}
+
+/* ---------- Impressão / PDF ---------- */
+function cabecalho(titulo){
+  const a=new Date();
+  return '<div style="border-bottom:3px solid #13215E;padding-bottom:12px;margin-bottom:18px;font-family:Inter,sans-serif">'+
+    '<div style="font-size:19px;font-weight:700;color:#13215E">Pão &amp; Tradição</div>'+
+    '<div style="font-size:13px;color:#475467;margin-top:2px">'+titulo+'</div>'+
+    '<div style="font-size:11px;color:#667085;margin-top:5px">Gerado em '+a.toLocaleDateString('pt-BR')+' às '+a.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</div></div>';
+}
+const TD='style="padding:7px 8px;border-bottom:1px solid #E4E7EC"', TH='style="text-align:left;padding:7px 8px;border-bottom:2px solid #13215E"';
+function abrirImpressao(html){
+  document.getElementById('printArea').innerHTML='<div class="print-toolbar"><span>Confira os dados antes de imprimir ou salvar em PDF.</span><div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="fecharImpressao()">Fechar</button><button class="btn btn-sm" style="background:#EFAD4C;color:#13215E" onclick="window.print()">Imprimir / salvar PDF</button></div></div><div class="print-conteudo" style="font-family:Inter,sans-serif;color:#13215E">'+html+'</div>';
+  document.body.classList.add('print-preview');
+}
+function fecharImpressao(){ document.body.classList.remove('print-preview'); document.getElementById('printArea').innerHTML=''; }
+window.addEventListener('afterprint', fecharImpressao);
+
+function gerarRelatorioPDF(){
+  const lista=listaRecargasFiltrada().filter(function(x){ return x.st!=='naoUsa'; })
+    .sort(function(a,b){ return a.r.vencimento.localeCompare(b.r.vencimento); });
+  if(!lista.length){ toast('Não há recargas para o relatório.', 'err'); return; }
+  const linhas=lista.map(function(x){
+    return '<tr><td '+TD+'>'+esc(x.c?x.c.nome:x.r.nome)+'</td><td '+TD+'>'+(x.tipo?rotuloCartao(x.tipo):'--')+'</td><td '+TD+'>'+fmtMoeda(x.r.valor)+'</td><td '+TD+'>'+diasTxt(x.r)+'</td><td '+TD+'>'+fmtData(x.r.dataRecarga)+'</td><td '+TD+'>'+fmtData(x.r.vencimento)+'</td><td '+TD+'>'+textoStatus(x.st, x.r.vencimento)+'</td></tr>';
+  }).join('');
+  abrirImpressao(cabecalho('Relatório de recargas de passagem')+'<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th '+TH+'>Colaborador</th><th '+TH+'>Cartão</th><th '+TH+'>Valor</th><th '+TH+'>Dias</th><th '+TH+'>Data recarga</th><th '+TH+'>Acaba em</th><th '+TH+'>Status</th></tr></thead><tbody>'+linhas+'</tbody></table>');
+}
+function gerarComprovante(chave){
+  const c=colaboradores.find(function(x){ return x.chave===chave; });
+  if(!c) return;
+  const recs=recargasDoColab(c), t=tipoCartao(c);
+  let total=0;
+  const linhas = recs.length ? recs.map(function(r){
+    total+=Number(r.valor)||0;
+    const st = t==='nenhum' ? 'naoUsa' : catVenc(r.vencimento);
+    return '<tr><td '+TD+'>'+fmtMoeda(r.valor)+'</td><td '+TD+'>'+fmtData(r.dataRecarga)+'</td><td '+TD+'>'+fmtData(r.vencimento)+'</td><td '+TD+'>'+textoStatus(st, r.vencimento)+'</td></tr>';
+  }).join('') : '<tr><td colspan="4" style="padding:14px;text-align:center;color:#667085">Nenhuma recarga registrada.</td></tr>';
+  abrirImpressao(cabecalho('Comprovante de recargas de passagem')+
+    '<div style="font-size:15px;font-weight:700;margin-bottom:3px">'+esc(c.nome)+'</div><div style="font-size:12px;color:#475467;margin-bottom:12px">'+rotuloCartao(t)+'</div>'+
+    '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th '+TH+'>Valor</th><th '+TH+'>Data recarga</th><th '+TH+'>Acaba em</th><th '+TH+'>Status</th></tr></thead><tbody>'+linhas+'</tbody></table>'+
+    (recs.length?'<div style="margin-top:14px;font-size:13px;font-weight:700">Total recarregado: '+fmtMoeda(total)+'</div>':''));
+}
+
+// Avisa antes de fechar a página se ainda houver algo sendo gravado
+window.addEventListener('beforeunload', function(e){ if(salvando>0){ e.preventDefault(); e.returnValue=''; } });
+
+iniciar();
+</script>
+</body>
+</html>
